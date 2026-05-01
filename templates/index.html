@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Agentic Bob - Live Demo</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🤖 Agentic Bob</h1>
+            <p class="subtitle">Dynamic Tool Generation & Execution System</p>
+            <div class="status">
+                <span id="connection-status" class="status-badge disconnected">Disconnected</span>
+                <span id="tools-count" class="status-badge">Tools: 0</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Event Stream -->
+            <div class="event-stream-container">
+                <div class="section-header">
+                    <h2>📡 Event Stream</h2>
+                    <button id="clear-events" class="btn-secondary">Clear</button>
+                </div>
+                <div id="event-stream" class="event-stream">
+                    <div class="event-item welcome">
+                        <span class="event-icon">👋</span>
+                        <span class="event-text">Welcome! Type a message to get started.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tools Panel -->
+            <div class="tools-panel">
+                <div class="section-header">
+                    <h2>🛠️ Available Tools</h2>
+                    <button id="refresh-tools" class="btn-secondary">Refresh</button>
+                </div>
+                <div id="tools-list" class="tools-list">
+                    <div class="loading">Loading tools...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="message-input" 
+                placeholder="Ask Bob to do something... (e.g., 'Check GitHub PRs and send to Discord')"
+                autocomplete="off"
+            >
+            <button id="send-button" class="btn-primary">
+                <span id="send-text">Send</span>
+                <span id="send-loading" class="loading-spinner" style="display: none;">⏳</span>
+            </button>
+        </div>
+
+        <!-- Examples -->
+        <div class="examples">
+            <p><strong>Try these examples:</strong></p>
+            <button class="example-btn" data-message="Check pull requests in anthropics/anthropic-sdk-python and send summary to Discord">
+                📋 GitHub PRs → Discord
+            </button>
+            <button class="example-btn" data-message="Get current weather in San Francisco">
+                🌤️ Get Weather
+            </button>
+            <button class="example-btn" data-message="Check GitHub PRs and include weather in the message">
+                🔥 Combined Demo
+            </button>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
