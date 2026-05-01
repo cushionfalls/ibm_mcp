@@ -2,6 +2,7 @@
 Bob Agent - Main orchestration loop with state machine
 """
 import asyncio
+import json
 from enum import Enum
 from typing import Dict, Any, Optional, Callable
 from datetime import datetime
@@ -96,9 +97,16 @@ class BobAgent:
             
             decision = planner.plan(user_input)
             
+            # Format tool name for display
+            if decision.action == "plan_workflow":
+                steps = decision.parameters.get("steps", [])
+                tool_display = f"workflow ({len(steps)} steps)" if steps else "workflow"
+            else:
+                tool_display = decision.tool_name or "unknown"
+            
             await self.emit_event("plan_complete", {
                 "action": decision.action,
-                "tool_name": decision.tool_name,
+                "tool_name": tool_display,
                 "reasoning": decision.reasoning
             })
             
@@ -163,16 +171,28 @@ class BobAgent:
         result = executor.execute(tool_name, params)
         
         if result.success:
+            # Format weather responses for better readability
+            formatted_output = result.output
+            if tool_name == "get_weather":
+                from tools.weather import format_weather_summary
+                formatted_output = format_weather_summary(result.output)
+            elif tool_name == "send_weather_to_discord":
+                # For weather Discord messages, show a success message
+                if result.output.get("status") == "success":
+                    formatted_output = "Weather information sent to Discord successfully! 🌤️"
+                else:
+                    formatted_output = result.output
+            
             await self.emit_event("result", {
                 "status": "success",
-                "output": result.output,
+                "output": formatted_output,
                 "duration_ms": result.duration_ms
             })
             
             return {
                 "success": True,
                 "message": f"Successfully executed {tool_name}",
-                "output": result.output,
+                "output": formatted_output,
                 "duration_ms": result.duration_ms
             }
         else:
@@ -288,17 +308,96 @@ class BobAgent:
     async def _handle_workflow(self, decision: PlannerDecision) -> Dict[str, Any]:
         """Handle multi-step workflow"""
         
+        steps = decision.parameters.get("steps", [])
+        
+        if not steps:
+            return {
+                "success": False,
+                "message": "No steps provided in workflow"
+            }
+        
         await self.emit_event("workflow_start", {
-            "message": "Planning multi-step workflow...",
-            "steps": decision.parameters.get("steps", [])
+            "message": f"Executing {len(steps)}-step workflow...",
+            "steps": steps
         })
         
-        # For now, return a simple message
-        # Full workflow implementation would require more complex orchestration
+        results = []
+        previous_result = None
+        
+        for i, step in enumerate(steps, 1):
+            try:
+                tool_name = step.get("tool")
+                params = step.get("params", {}).copy()  # Make a copy to avoid modifying original
+                
+                # If params reference previous result, inject it
+                if previous_result and "{previous_result}" in str(params):
+                    # Format the previous result nicely
+                    if isinstance(previous_result, dict):
+                        # For API responses, format as readable text
+                        if previous_result.get("status") == "success":
+                            formatted_result = json.dumps(previous_result.get("data", previous_result), indent=2)
+                        else:
+                            formatted_result = str(previous_result)
+                    else:
+                        formatted_result = str(previous_result)
+                    
+                    # Replace placeholder in params
+                    for key, value in params.items():
+                        if isinstance(value, str) and "{previous_result}" in value:
+                            params[key] = value.replace("{previous_result}", formatted_result)
+                
+                await self.emit_event("workflow_step", {
+                    "message": f"Step {i}/{len(steps)}: {tool_name}",
+                    "tool": tool_name,
+                    "parameters": {k: v for k, v in params.items() if k != "api_key" and k != "token" and k != "webhook_url"}  # Hide sensitive data
+                })
+                
+                # Execute step
+                self.state = BobState.EXECUTING
+                result = executor.execute(tool_name, params)
+                
+                if result.success:
+                    await self.emit_event("workflow_step_complete", {
+                        "step": i,
+                        "tool": tool_name,
+                        "output": str(result.output)[:200] + "..." if len(str(result.output)) > 200 else result.output
+                    })
+                    results.append(result.output)
+                    previous_result = result.output
+                else:
+                    await self.emit_event("workflow_step_failed", {
+                        "step": i,
+                        "tool": tool_name,
+                        "error": result.error
+                    })
+                    return {
+                        "success": False,
+                        "message": f"Workflow failed at step {i}: {tool_name}",
+                        "error": result.error,
+                        "completed_steps": i - 1
+                    }
+            except Exception as e:
+                await self.emit_event("workflow_step_failed", {
+                    "step": i,
+                    "tool": tool_name,
+                    "error": str(e)
+                })
+                return {
+                    "success": False,
+                    "message": f"Workflow error at step {i}: {tool_name}",
+                    "error": str(e),
+                    "completed_steps": i - 1
+                }
+        
+        await self.emit_event("workflow_complete", {
+            "message": "All steps completed successfully",
+            "total_steps": len(steps)
+        })
+        
         return {
             "success": True,
-            "message": "Workflow planning not fully implemented yet",
-            "suggestion": "Try breaking down your request into simpler steps"
+            "message": f"Workflow completed successfully ({len(steps)} steps)",
+            "results": results
         }
     
     def _create_function_from_code(self, code: str, func_name: str) -> Optional[Callable]:

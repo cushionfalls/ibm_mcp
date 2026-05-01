@@ -4,6 +4,8 @@ Execution Engine - Safe tool execution with timeout and retry logic
 import time
 import signal
 import traceback
+import hashlib
+import json
 from typing import Dict, Any, Optional
 from dataclasses import dataclass
 from datetime import datetime
@@ -11,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeou
 
 from config import config
 from tools.registry import registry, Tool
+from db.operations import cache_api_response, get_cached_api_response, log_execution
 
 
 @dataclass
@@ -111,19 +114,27 @@ class ExecutionEngine:
             future.cancel()
             raise TimeoutError(f"Execution exceeded {self.timeout} seconds")
     
+    def _generate_cache_key(self, tool_name: str, params: Dict[str, Any]) -> str:
+        """Generate cache key from tool name and parameters"""
+        params_str = json.dumps(params, sort_keys=True)
+        hash_obj = hashlib.md5(f"{tool_name}:{params_str}".encode())
+        return hash_obj.hexdigest()
+    
     def execute(
-        self, 
-        tool_name: str, 
+        self,
+        tool_name: str,
         params: Optional[Dict[str, Any]] = None,
-        retry: bool = True
+        retry: bool = True,
+        use_cache: bool = True
     ) -> ExecutionResult:
         """
-        Execute a tool with safety checks
+        Execute a tool with safety checks and caching
         
         Args:
             tool_name: Name of tool to execute
             params: Tool parameters
             retry: Whether to retry on failure
+            use_cache: Whether to use cached results
             
         Returns:
             ExecutionResult object
@@ -131,6 +142,21 @@ class ExecutionEngine:
         start_time = time.time()
         timestamp = datetime.utcnow().isoformat()
         params = params or {}
+        
+        # Check cache first for read-only operations
+        if use_cache and tool_name in ['get_weather', 'get_github_prs', 'get_github_repo_info', 'list_github_issues']:
+            cache_key = self._generate_cache_key(tool_name, params)
+            cached_result = get_cached_api_response(tool_name, cache_key)
+            
+            if cached_result:
+                return ExecutionResult(
+                    success=True,
+                    output=cached_result,
+                    error=None,
+                    duration_ms=0,  # Cached, instant
+                    tool_name=tool_name,
+                    timestamp=timestamp
+                )
         
         # Get tool from registry
         tool = registry.get(tool_name)
@@ -167,6 +193,14 @@ class ExecutionEngine:
                 
                 duration_ms = int((time.time() - start_time) * 1000)
                 
+                # Cache successful results for read-only operations
+                if use_cache and tool_name in ['get_weather', 'get_github_prs', 'get_github_repo_info', 'list_github_issues']:
+                    cache_key = self._generate_cache_key(tool_name, params)
+                    cache_api_response(tool_name, cache_key, result, config.CACHE_TTL)
+                
+                # Log execution to database
+                log_execution(tool_name, params, result, True, duration_ms)
+                
                 return ExecutionResult(
                     success=True,
                     output=result,
@@ -192,6 +226,10 @@ class ExecutionEngine:
         
         # All attempts failed
         duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Log failed execution
+        log_execution(tool_name, params, None, False, duration_ms, last_error)
+        
         return ExecutionResult(
             success=False,
             output=None,

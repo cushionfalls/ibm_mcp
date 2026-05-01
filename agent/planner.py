@@ -48,6 +48,77 @@ class LLMPlanner:
         genai.configure(api_key=config.GEMINI_API_KEY)
         self.model = genai.GenerativeModel(config.GEMINI_MODEL)
     
+    def _detect_workflow_pattern(self, user_input: str) -> Optional[PlannerDecision]:
+        """Detect common workflow patterns and return pre-built decision"""
+        user_input_lower = user_input.lower()
+        
+        # Pattern: Simple Discord message (just send text to Discord)
+        if ("send" in user_input_lower and "discord" in user_input_lower and
+            "weather" not in user_input_lower and "github" not in user_input_lower):
+            # Extract message content
+            import re
+            # Try to extract quoted text first
+            quote_match = re.search(r'["\'](.+?)["\']', user_input)
+            if quote_match:
+                content = quote_match.group(1)
+            else:
+                # Extract text after "send"
+                send_match = re.search(r'send\s+(.+?)\s+to\s+discord', user_input_lower)
+                if send_match:
+                    content = user_input[send_match.start(1):send_match.end(1)]
+                else:
+                    content = "Hello from Bob!"
+            
+            return PlannerDecision(
+                action="use_tool",
+                tool_name="send_discord_message",
+                parameters={"webhook_url": config.DISCORD_WEBHOOK_URL, "content": content},
+                reasoning="Simple Discord message"
+            )
+        
+        # Pattern: Weather + Discord
+        if ("weather" in user_input_lower and
+            ("discord" in user_input_lower or "send" in user_input_lower)):
+            # Extract city name
+            import re
+            city_match = re.search(r'(?:in|of|for)\s+([A-Za-z\s]+?)(?:\s+to|\s+and|,|$)', user_input, re.IGNORECASE)
+            city = city_match.group(1).strip() if city_match else "Kathmandu"
+            
+            # Check if forecast is requested
+            tool_name = "get_weather_forecast" if "forecast" in user_input_lower else "get_weather"
+            
+            return PlannerDecision(
+                action="plan_workflow",
+                reasoning="Detected weather + Discord workflow",
+                parameters={
+                    "steps": [
+                        {"tool": tool_name, "params": {"city": city, "api_key": config.OPENWEATHER_API_KEY}},
+                        {"tool": "send_discord_message", "params": {"webhook_url": config.DISCORD_WEBHOOK_URL, "content": "{previous_result}"}}
+                    ]
+                }
+            )
+        
+        # Pattern: GitHub + Discord
+        if (("github" in user_input_lower or "pr" in user_input_lower or "pull request" in user_input_lower) and
+            ("discord" in user_input_lower or "send" in user_input_lower)):
+            # Extract repo
+            import re
+            repo_match = re.search(r'([a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+)', user_input)
+            repo = repo_match.group(1) if repo_match else "anthropics/anthropic-sdk-python"
+            
+            return PlannerDecision(
+                action="plan_workflow",
+                reasoning="Detected GitHub + Discord workflow",
+                parameters={
+                    "steps": [
+                        {"tool": "get_github_prs", "params": {"repo": repo, "token": config.GITHUB_TOKEN}},
+                        {"tool": "send_discord_message", "params": {"webhook_url": config.DISCORD_WEBHOOK_URL, "content": "{previous_result}"}}
+                    ]
+                }
+            )
+        
+        return None
+    
     def plan(self, user_input: str, context: Optional[Dict[str, Any]] = None) -> PlannerDecision:
         """
         Analyze user request and decide on action
@@ -60,6 +131,11 @@ class LLMPlanner:
             PlannerDecision object
         """
         context = context or {}
+        
+        # First, check for common workflow patterns
+        workflow_decision = self._detect_workflow_pattern(user_input)
+        if workflow_decision:
+            return workflow_decision
         
         # Get available tools
         available_tools = registry.list_all()
@@ -81,14 +157,77 @@ class LLMPlanner:
             response_text = response.text.strip()
             decision = self._parse_decision(response_text)
             
+            # If decision is error or has no valid action, try to infer from user input
+            if decision.action == "error" or not decision.action:
+                return self._fallback_decision(user_input, available_tools)
+            
             return decision
             
         except Exception as e:
-            # Fallback decision on error
+            # Fallback to intent detection
+            return self._fallback_decision(user_input, available_tools)
+    
+    def _fallback_decision(self, user_input: str, available_tools: List[Dict[str, Any]]) -> PlannerDecision:
+        """Fallback decision when Gemini fails - use simple keyword matching"""
+        user_input_lower = user_input.lower()
+        
+        # Weather request
+        if "weather" in user_input_lower:
+            import re
+            city_match = re.search(r'(?:in|of|for)\s+([A-Za-z\s]+?)(?:\s+,|\s+and|$)', user_input, re.IGNORECASE)
+            city = city_match.group(1).strip() if city_match else "Kathmandu"
+            
+            tool_name = "get_weather_forecast" if "forecast" in user_input_lower else "get_weather"
+            
             return PlannerDecision(
-                action="error",
-                reasoning=f"Planning error: {str(e)}"
+                action="use_tool",
+                tool_name=tool_name,
+                parameters={"city": city, "api_key": config.OPENWEATHER_API_KEY},
+                reasoning="Fallback: Detected weather request"
             )
+        
+        # GitHub request
+        if "github" in user_input_lower or "pr" in user_input_lower or "pull request" in user_input_lower:
+            import re
+            repo_match = re.search(r'([a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+)', user_input)
+            repo = repo_match.group(1) if repo_match else "anthropics/anthropic-sdk-python"
+            
+            if "issue" in user_input_lower:
+                tool_name = "list_github_issues"
+            elif "repo" in user_input_lower or "repository" in user_input_lower:
+                tool_name = "get_github_repo_info"
+            else:
+                tool_name = "get_github_prs"
+            
+            return PlannerDecision(
+                action="use_tool",
+                tool_name=tool_name,
+                parameters={"repo": repo, "token": config.GITHUB_TOKEN},
+                reasoning="Fallback: Detected GitHub request"
+            )
+        
+        # Discord request
+        if "discord" in user_input_lower and "send" in user_input_lower:
+            import re
+            quote_match = re.search(r'["\'](.+?)["\']', user_input)
+            if quote_match:
+                content = quote_match.group(1)
+            else:
+                send_match = re.search(r'send\s+(.+?)\s+to', user_input_lower)
+                content = user_input[send_match.start(1):send_match.end(1)] if send_match else "Hello from Bob!"
+            
+            return PlannerDecision(
+                action="use_tool",
+                tool_name="send_discord_message",
+                parameters={"webhook_url": config.DISCORD_WEBHOOK_URL, "content": content},
+                reasoning="Fallback: Detected Discord message"
+            )
+        
+        # If no pattern matches, return error
+        return PlannerDecision(
+            action="error",
+            reasoning="Could not understand request. Please try rephrasing."
+        )
     
     def _build_planning_prompt(
         self,
@@ -111,38 +250,51 @@ Available Tools:
 
 User Request: {user_input}
 
-Analyze the request and decide on the best action:
+CRITICAL: Analyze if this request requires MULTIPLE actions:
+- Keywords like "and", "then", "send to", "post to" indicate multiple steps
+- Example: "get weather AND send to discord" = 2 steps (get_weather + send_discord_message)
+- Example: "get PRs and send to discord" = 2 steps (get_github_prs + send_discord_message)
 
-1. **use_tool**: If an existing tool can handle this request
-   - Choose the most appropriate tool
-   - Extract parameters from the user request
-   
-2. **generate_tool**: If you need to create a new tool
-   - Provide a clear task description for tool generation
-   - Suggest a good function name (snake_case)
-   - Identify what parameters the tool will need
-   
-3. **plan_workflow**: If the task requires multiple steps
-   - Break down into sequential steps
-   - Identify which tools are needed for each step
+Choose the action:
 
-Respond with a JSON object in this exact format:
-{{
-  "action": "use_tool" | "generate_tool" | "plan_workflow",
-  "tool_name": "name_of_tool_to_use_or_create",
-  "parameters": {{"param1": "value1", "param2": "value2"}},
-  "reasoning": "brief explanation of your decision",
-  "task_description": "clear description for tool generation (if action is generate_tool)"
-}}
+1. **plan_workflow**: If request has MULTIPLE actions (look for "and", "send to", "post to")
+   Format:
+   {{
+     "action": "plan_workflow",
+     "reasoning": "Request requires X steps: step1, step2",
+     "parameters": {{
+       "steps": [
+         {{"tool": "get_weather", "params": {{"city": "Kathmandu", "api_key": "auto"}}}},
+         {{"tool": "send_discord_message", "params": {{"webhook_url": "auto", "content": "{{previous_result}}"}}}}
+       ]
+     }}
+   }}
 
-Important:
-- Be specific with parameter values extracted from user input
-- For GitHub repos, use format "owner/repo"
-- For Discord, use the webhook URL from environment
-- For weather, extract city name
-- Keep reasoning concise
+2. **use_tool**: If request needs only ONE existing tool
+   Format:
+   {{
+     "action": "use_tool",
+     "tool_name": "exact_tool_name_from_list",
+     "parameters": {{"param": "value"}},
+     "reasoning": "Using existing tool"
+   }}
 
-Output ONLY the JSON object, no additional text."""
+3. **generate_tool**: If no existing tool fits
+   Format:
+   {{
+     "action": "generate_tool",
+     "tool_name": "suggested_name",
+     "task_description": "what the tool should do",
+     "reasoning": "Need new tool"
+   }}
+
+IMPORTANT RULES:
+- Use EXACT tool names from the available tools list
+- For weather: city name required, api_key will be auto-injected
+- For Discord: webhook_url will be auto-injected, use "{{previous_result}}" to reference previous step output
+- If request says "send to discord" or "post to discord", it's a workflow with 2+ steps
+
+Output ONLY valid JSON, no extra text."""
 
         return prompt
     
