@@ -40,7 +40,7 @@ class ToolRegistry:
     def _load_builtin_tools(self):
         """Load pre-built tools on initialization"""
         from tools.github import get_pull_requests, get_repo_info, list_issues
-        from tools.discord import send_message, send_embed, send_formatted_message
+        from tools.discord import send_message, send_embed, send_formatted_message, send_weather_embed
         from tools.weather import get_current_weather, get_forecast, format_weather_summary
         
         # Register GitHub tools
@@ -142,6 +142,19 @@ class ToolRegistry:
                     "days": {"type": "integer", "description": "Number of days (max 5)"}
                 },
                 "required": ["city", "api_key"]
+            }
+        )
+        
+        self.register(
+            name="send_weather_to_discord",
+            func=send_weather_embed,
+            description="Send weather information as a formatted Discord embed",
+            parameters={
+                "properties": {
+                    "webhook_url": {"type": "string", "description": "Discord webhook URL"},
+                    "weather_data": {"type": "object", "description": "Weather data from get_current_weather"}
+                },
+                "required": ["webhook_url", "weather_data"]
             }
         )
     

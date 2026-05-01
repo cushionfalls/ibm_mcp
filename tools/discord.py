@@ -18,11 +18,11 @@ def send_message(webhook_url: str, content: str) -> Dict[str, Any]:
     """
     try:
         # Validate webhook URL
-        if not webhook_url or not webhook_url.startswith("https://discord"):
+        if not webhook_url or not (webhook_url.startswith("https://discord.com") or webhook_url.startswith("https://discordapp.com")):
             return {
                 "status": "error",
                 "data": None,
-                "error": "Invalid Discord webhook URL"
+                "error": "Invalid Discord webhook URL. Must start with https://discord.com or https://discordapp.com"
             }
         
         # Prepare payload
@@ -78,11 +78,11 @@ def send_embed(
     """
     try:
         # Validate webhook URL
-        if not webhook_url or not webhook_url.startswith("https://discord"):
+        if not webhook_url or not (webhook_url.startswith("https://discord.com") or webhook_url.startswith("https://discordapp.com")):
             return {
                 "status": "error",
                 "data": None,
-                "error": "Invalid Discord webhook URL"
+                "error": "Invalid Discord webhook URL. Must start with https://discord.com or https://discordapp.com"
             }
         
         # Build embed
@@ -171,6 +171,93 @@ def send_formatted_message(
             "status": "error",
             "data": None,
             "error": f"Unexpected error: {str(e)}"
+        }
+
+
+def send_weather_embed(
+    webhook_url: str,
+    weather_data: Dict[str, Any]
+) -> Dict[str, Any]:
+    """
+    Send weather information as a formatted Discord embed
+    
+    Args:
+        webhook_url: Discord webhook URL
+        weather_data: Weather data dictionary from get_current_weather
+        
+    Returns:
+        Dictionary with status and data
+    """
+    try:
+        # Check if weather data is valid
+        if not weather_data or weather_data.get("status") != "success":
+            return {
+                "status": "error",
+                "data": None,
+                "error": "Invalid weather data provided"
+            }
+        
+        data = weather_data["data"]
+        
+        # Create embed fields
+        fields = [
+            {
+                "name": "🌡️ Temperature",
+                "value": f"{data['temperature']}{data['units']}",
+                "inline": True
+            },
+            {
+                "name": "🤔 Feels Like",
+                "value": f"{data['feels_like']}{data['units']}",
+                "inline": True
+            },
+            {
+                "name": "💧 Humidity",
+                "value": f"{data['humidity']}%",
+                "inline": True
+            },
+            {
+                "name": "🌬️ Wind Speed",
+                "value": f"{data['wind_speed']} m/s",
+                "inline": True
+            },
+            {
+                "name": "🔽 Pressure",
+                "value": f"{data['pressure']} hPa",
+                "inline": True
+            }
+        ]
+        
+        # Determine color based on temperature (in Celsius)
+        temp = data['temperature']
+        if data['units'] == '°F':
+            temp = (temp - 32) * 5/9  # Convert to Celsius for color logic
+        
+        if temp < 0:
+            color = 0x5DADE2  # Light blue for freezing
+        elif temp < 10:
+            color = 0x3498DB  # Blue for cold
+        elif temp < 20:
+            color = 0x52BE80  # Green for mild
+        elif temp < 30:
+            color = 0xF39C12  # Orange for warm
+        else:
+            color = 0xE74C3C  # Red for hot
+        
+        # Send embed
+        return send_embed(
+            webhook_url=webhook_url,
+            title=f"🌤️ Weather in {data['city']}, {data['country']}",
+            description=f"**{data['description'].title()}**",
+            color=color,
+            fields=fields
+        )
+        
+    except Exception as e:
+        return {
+            "status": "error",
+            "data": None,
+            "error": f"Error formatting weather embed: {str(e)}"
         }
 
 # Made with Bob

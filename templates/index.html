@@ -21,44 +21,66 @@
     <style data-purpose="custom-layout">
         body {
             background-color: #020617;
-            background-image: 
-                radial-gradient(circle at 50% 50%, rgba(30, 58, 138, 0.15) 0%, transparent 80%),
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(30, 58, 138, 0.2) 0%, transparent 80%),
+                radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
                 linear-gradient(rgba(15, 23, 42, 0.5) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(15, 23, 42, 0.5) 1px, transparent 1px);
-            background-size: 100% 100%, 40px 40px, 40px 40px;
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            animation: backgroundShift 20s ease infinite;
+        }
+
+        @keyframes backgroundShift {
+            0%, 100% { background-position: 0% 0%, 0% 0%, 0 0, 0 0; }
+            50% { background-position: 100% 100%, 100% 100%, 0 0, 0 0; }
         }
 
         .glass-panel {
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(34, 211, 238, 0.1);
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(34, 211, 238, 0.2);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(34, 211, 238, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(34, 211, 238, 0.3);
+            box-shadow: 0 0 40px rgba(34, 211, 238, 0.1), inset 0 0 30px rgba(34, 211, 238, 0.08);
         }
 
         .neon-border-cyan {
-            border-color: rgba(34, 211, 238, 0.3);
-            box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.1), 0 0 15px rgba(34, 211, 238, 0.05);
+            border-color: rgba(34, 211, 238, 0.4);
+            box-shadow: inset 0 0 15px rgba(34, 211, 238, 0.15), 0 0 20px rgba(34, 211, 238, 0.1);
         }
 
         .neon-text-cyan {
-            text-shadow: 0 0 8px rgba(34, 211, 238, 0.5);
+            text-shadow: 0 0 10px rgba(34, 211, 238, 0.6), 0 0 20px rgba(34, 211, 238, 0.3);
         }
 
         .hud-bracket-tl {
-            position: absolute; top: -1px; left: -1px; width: 12px; height: 12px;
+            position: absolute; top: -1px; left: -1px; width: 16px; height: 16px;
             border-top: 2px solid #22d3ee; border-left: 2px solid #22d3ee;
+            animation: bracketPulse 2s ease-in-out infinite;
         }
         .hud-bracket-tr {
-            position: absolute; top: -1px; right: -1px; width: 12px; height: 12px;
+            position: absolute; top: -1px; right: -1px; width: 16px; height: 16px;
             border-top: 2px solid #22d3ee; border-right: 2px solid #22d3ee;
+            animation: bracketPulse 2s ease-in-out infinite 0.5s;
         }
         .hud-bracket-bl {
-            position: absolute; bottom: -1px; left: -1px; width: 12px; height: 12px;
+            position: absolute; bottom: -1px; left: -1px; width: 16px; height: 16px;
             border-bottom: 2px solid #22d3ee; border-left: 2px solid #22d3ee;
+            animation: bracketPulse 2s ease-in-out infinite 1s;
         }
         .hud-bracket-br {
-            position: absolute; bottom: -1px; right: -1px; width: 12px; height: 12px;
+            position: absolute; bottom: -1px; right: -1px; width: 16px; height: 16px;
             border-bottom: 2px solid #22d3ee; border-right: 2px solid #22d3ee;
+            animation: bracketPulse 2s ease-in-out infinite 1.5s;
+        }
+
+        @keyframes bracketPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; box-shadow: 0 0 10px rgba(34, 211, 238, 0.5); }
         }
 
         .scanline {
@@ -83,12 +105,70 @@
             background: rgba(15, 23, 42, 0.5);
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #22d3ee;
+            background: linear-gradient(180deg, #22d3ee, #0891b2);
             border-radius: 2px;
         }
 
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #06b6d4, #22d3ee);
+        }
+
+        .btn-glow {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-glow::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn-glow:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
         .btn-glow:hover {
-            box-shadow: 0 0 20px rgba(79, 70, 229, 0.6);
+            box-shadow: 0 0 30px rgba(79, 70, 229, 0.8), 0 0 60px rgba(79, 70, 229, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-glow:active {
+            transform: translateY(0);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .event-item {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .tool-item {
+            transition: all 0.3s ease;
+        }
+
+        .tool-item:hover {
+            transform: translateX(5px);
+            border-color: rgba(34, 211, 238, 0.5) !important;
+            box-shadow: 0 0 15px rgba(34, 211, 238, 0.2);
         }
     </style>
 </head>
@@ -307,7 +387,16 @@
             } else if (data.type === 'planning') {
                 addEvent('Planning', data.data.message, '🧠', 'cyan');
             } else if (data.type === 'plan_complete') {
-                const actionText = data.data.action === 'generate_tool' ? 'Creating new tool' : 'Using existing tool';
+                let actionText = '';
+                if (data.data.action === 'generate_tool') {
+                    actionText = 'Creating new tool';
+                } else if (data.data.action === 'plan_workflow') {
+                    actionText = 'Executing workflow';
+                } else if (data.data.action === 'use_tool') {
+                    actionText = 'Using tool';
+                } else {
+                    actionText = 'Action';
+                }
                 addEvent('Plan.Complete', `${actionText}: ${data.data.tool_name || 'unknown'}`, '✓', 'emerald');
             } else if (data.type === 'generating') {
                 addEvent('Generating', data.data.message, '⚡', 'yellow');
@@ -339,20 +428,28 @@
         function addEvent(type, message, icon, color = 'slate') {
             const stream = document.getElementById('event-stream');
             const colorClasses = {
-                emerald: 'bg-emerald-500/5 border-emerald-500/20',
-                cyan: 'bg-cyan-500/5 border-cyan-500/20',
-                red: 'bg-red-500/5 border-red-500/20',
-                yellow: 'bg-yellow-500/5 border-yellow-500/20',
+                emerald: 'bg-emerald-500/10 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)]',
+                cyan: 'bg-cyan-500/10 border-cyan-500/30 shadow-[0_0_15px_rgba(34,211,238,0.1)]',
+                red: 'bg-red-500/10 border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.1)]',
+                yellow: 'bg-yellow-500/10 border-yellow-500/30 shadow-[0_0_15px_rgba(234,179,8,0.1)]',
                 slate: 'bg-slate-900/40 border-slate-800'
             };
             
+            const iconClasses = {
+                emerald: 'text-emerald-400',
+                cyan: 'text-cyan-400',
+                red: 'text-red-400',
+                yellow: 'text-yellow-400',
+                slate: 'text-slate-400'
+            };
+            
             const eventEl = document.createElement('div');
-            eventEl.className = `flex items-start gap-4 p-4 ${colorClasses[color] || colorClasses.slate} rounded-lg`;
+            eventEl.className = `event-item flex items-start gap-4 p-4 ${colorClasses[color] || colorClasses.slate} rounded-lg border transition-all hover:scale-[1.02]`;
             eventEl.innerHTML = `
-                <span class="text-base opacity-70">${icon}</span>
-                <div>
-                    <span class="block text-[9px] text-${color}-500/60 tech-font mb-1 uppercase tracking-tighter">${type}</span>
-                    <p class="text-sm text-slate-300 leading-relaxed">${message}</p>
+                <span class="text-xl ${iconClasses[color] || iconClasses.slate} drop-shadow-lg">${icon}</span>
+                <div class="flex-1">
+                    <span class="block text-[9px] text-${color}-400/80 tech-font mb-1.5 uppercase tracking-wider font-bold">${type}</span>
+                    <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(message)}</p>
                 </div>
             `;
             stream.appendChild(eventEl);
@@ -382,13 +479,13 @@
                 return;
             }
             
-            toolsList.innerHTML = tools.map(tool => `
-                <div class="p-3 bg-slate-900/40 border border-slate-800 hover:border-cyan-500/30 rounded-lg transition-all group">
+            toolsList.innerHTML = tools.map((tool, index) => `
+                <div class="tool-item p-4 bg-slate-900/50 border border-slate-800 hover:border-cyan-500/40 rounded-lg group" style="animation-delay: ${index * 0.05}s">
                     <div class="flex items-start justify-between mb-2">
-                        <h3 class="text-xs font-bold text-cyan-300 tech-font uppercase tracking-wider">${escapeHtml(tool.name)}</h3>
-                        <span class="text-[8px] px-2 py-0.5 bg-cyan-500/10 text-cyan-400 rounded border border-cyan-500/30 tech-font">CORE</span>
+                        <h3 class="text-xs font-bold text-cyan-300 group-hover:text-cyan-200 tech-font uppercase tracking-wider transition-colors">${escapeHtml(tool.name)}</h3>
+                        <span class="text-[8px] px-2.5 py-1 bg-cyan-500/10 group-hover:bg-cyan-500/20 text-cyan-400 rounded-full border border-cyan-500/30 tech-font transition-all">CORE</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 leading-relaxed">${escapeHtml(tool.description || 'No description')}</p>
+                    <p class="text-[10px] text-slate-400 group-hover:text-slate-300 leading-relaxed transition-colors">${escapeHtml(tool.description || 'No description')}</p>
                 </div>
             `).join('');
         }
