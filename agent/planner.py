@@ -159,10 +159,32 @@ Output ONLY the JSON object, no additional text."""
             # Parse JSON
             data = json.loads(response_text.strip())
             
+            # Get parameters and inject environment values
+            parameters = data.get("parameters", {})
+            tool_name = data.get("tool_name", "")
+            
+            # Auto-inject Discord webhook URL if needed
+            if tool_name and "discord" in tool_name.lower():
+                if "webhook_url" not in parameters or not parameters.get("webhook_url"):
+                    if config.DISCORD_WEBHOOK_URL:
+                        parameters["webhook_url"] = config.DISCORD_WEBHOOK_URL
+            
+            # Auto-inject GitHub token if needed
+            if tool_name and "github" in tool_name.lower():
+                if "token" not in parameters or not parameters.get("token"):
+                    if config.GITHUB_TOKEN:
+                        parameters["token"] = config.GITHUB_TOKEN
+            
+            # Auto-inject OpenWeather API key if needed
+            if tool_name and "weather" in tool_name.lower():
+                if "api_key" not in parameters or not parameters.get("api_key"):
+                    if config.OPENWEATHER_API_KEY:
+                        parameters["api_key"] = config.OPENWEATHER_API_KEY
+            
             return PlannerDecision(
                 action=data.get("action", "generate_tool"),
-                tool_name=data.get("tool_name"),
-                parameters=data.get("parameters", {}),
+                tool_name=tool_name,
+                parameters=parameters,
                 reasoning=data.get("reasoning"),
                 task_description=data.get("task_description")
             )

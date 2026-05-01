@@ -1,80 +1,454 @@
 <!DOCTYPE html>
-<html lang="en">
+<html class="h-full" lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🤖 Agentic Bob - Live Demo</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Agentic Bob - HUD Dashboard</title>
+    <!-- Tailwind CSS v3 CDN with plugins -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Fonts: Inter for UI, JetBrains Mono for Technical headings -->
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+    <style data-purpose="typography">
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .tech-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+    <style data-purpose="custom-layout">
+        body {
+            background-color: #020617;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(30, 58, 138, 0.15) 0%, transparent 80%),
+                linear-gradient(rgba(15, 23, 42, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.5) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(34, 211, 238, 0.1);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .neon-border-cyan {
+            border-color: rgba(34, 211, 238, 0.3);
+            box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.1), 0 0 15px rgba(34, 211, 238, 0.05);
+        }
+
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(34, 211, 238, 0.5);
+        }
+
+        .hud-bracket-tl {
+            position: absolute; top: -1px; left: -1px; width: 12px; height: 12px;
+            border-top: 2px solid #22d3ee; border-left: 2px solid #22d3ee;
+        }
+        .hud-bracket-tr {
+            position: absolute; top: -1px; right: -1px; width: 12px; height: 12px;
+            border-top: 2px solid #22d3ee; border-right: 2px solid #22d3ee;
+        }
+        .hud-bracket-bl {
+            position: absolute; bottom: -1px; left: -1px; width: 12px; height: 12px;
+            border-bottom: 2px solid #22d3ee; border-left: 2px solid #22d3ee;
+        }
+        .hud-bracket-br {
+            position: absolute; bottom: -1px; right: -1px; width: 12px; height: 12px;
+            border-bottom: 2px solid #22d3ee; border-right: 2px solid #22d3ee;
+        }
+
+        .scanline {
+            position: relative;
+            overflow: hidden;
+        }
+        .scanline::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #22d3ee;
+            border-radius: 2px;
+        }
+
+        .btn-glow:hover {
+            box-shadow: 0 0 20px rgba(79, 70, 229, 0.6);
+        }
+    </style>
 </head>
-<body>
-    <div class="container">
-        <!-- Header -->
-        <header class="header">
-            <h1>🤖 Agentic Bob</h1>
-            <p class="subtitle">Dynamic Tool Generation & Execution System</p>
-            <div class="status">
-                <span id="connection-status" class="status-badge disconnected">Disconnected</span>
-                <span id="tools-count" class="status-badge">Tools: 0</span>
+<body class="text-slate-300 h-full flex flex-col items-center p-4 md:p-8 overflow-x-hidden">
+    <!-- BEGIN: MainContainer -->
+    <div class="w-full max-w-6xl flex flex-col gap-6 relative z-10" data-purpose="dashboard-container">
+        <!-- BEGIN: HeaderSection -->
+        <header class="glass-panel neon-border-cyan rounded-lg p-6 flex flex-col items-center text-center relative overflow-hidden" data-purpose="main-header">
+            <div class="hud-bracket-tl"></div>
+            <div class="hud-bracket-tr"></div>
+            <div class="flex items-center gap-4 mb-3">
+                <!-- Brand Icon -->
+                <div class="p-2.5 bg-cyan-500/10 border border-cyan-500/30 rounded-lg shadow-[0_0_15px_rgba(34,211,238,0.2)]">
+                    <svg fill="none" height="28" stroke="#22d3ee" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 8V4H8"></path>
+                        <rect height="12" rx="1" width="16" x="4" y="8"></rect>
+                        <path d="M2 14h2"></path>
+                        <path d="M20 14h2"></path>
+                        <path d="M15 13v2"></path>
+                        <path d="M9 13v2"></path>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold tracking-[0.2em] text-white uppercase neon-text-cyan">Agentic Bob</h1>
+            </div>
+            <p class="text-cyan-400/70 font-medium text-xs tracking-widest uppercase mb-6 tech-font">System.Core // Dynamic Tool Generation</p>
+            <!-- Status Row -->
+            <div class="flex items-center gap-6 text-[10px] tech-font tracking-widest uppercase">
+                <div id="connection-status" class="flex items-center gap-3 px-4 py-1.5 bg-slate-500/5 border border-slate-500/30 text-slate-400 rounded shadow-[0_0_10px_rgba(100,116,139,0.1)]">
+                    <span class="relative flex h-2 w-2">
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-slate-500"></span>
+                    </span>
+                    Connecting...
+                </div>
+                <div class="px-4 py-1.5 bg-slate-800/40 border border-slate-700/50 text-slate-400 rounded">
+                    Active Modules: <span id="tool-count" class="text-white font-bold ml-1">0</span>
+                </div>
             </div>
         </header>
+        <!-- END: HeaderSection -->
 
-        <!-- Main Content -->
-        <div class="main-content">
-            <!-- Event Stream -->
-            <div class="event-stream-container">
-                <div class="section-header">
-                    <h2>📡 Event Stream</h2>
-                    <button id="clear-events" class="btn-secondary">Clear</button>
+        <!-- BEGIN: ContentGrid -->
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6" data-purpose="main-content-grid">
+            <!-- BEGIN: EventStream -->
+            <section class="lg:col-span-2 flex flex-col glass-panel neon-border-cyan rounded-lg overflow-hidden h-[480px] relative scanline" data-purpose="event-stream-container">
+                <div class="hud-bracket-tl"></div>
+                <div class="hud-bracket-tr"></div>
+                <!-- Section Header -->
+                <div class="px-5 py-3 border-b border-cyan-500/20 flex justify-between items-center bg-cyan-950/20">
+                    <div class="flex items-center gap-3">
+                        <svg class="text-cyan-400" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg">
+                            <path d="m4 11 2.47 2.47a.75.75 0 0 0 1.06 0l4.47-4.47"></path>
+                            <path d="M14.5 12h5.5"></path>
+                            <path d="M14.5 8h5.5"></path>
+                            <path d="M14.5 16h5.5"></path>
+                            <rect height="16" rx="1" width="20" x="2" y="4"></rect>
+                        </svg>
+                        <h2 class="font-bold text-cyan-100 uppercase tracking-[0.15em] text-[10px]">Telemetry Stream</h2>
+                    </div>
+                    <button id="clear-log" class="text-[9px] font-bold px-3 py-1 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 rounded border border-cyan-500/30 transition-all tech-font uppercase">Purge_Log</button>
                 </div>
-                <div id="event-stream" class="event-stream">
-                    <div class="event-item welcome">
-                        <span class="event-icon">👋</span>
-                        <span class="event-text">Welcome! Type a message to get started.</span>
+                <!-- Stream Content -->
+                <div class="p-5 flex flex-col gap-4 overflow-y-auto custom-scrollbar flex-grow" id="event-stream">
+                    <!-- Initial message -->
+                    <div class="flex items-start gap-4 p-4 bg-slate-900/40 border border-slate-800 rounded-lg">
+                        <span class="text-base opacity-70">👋</span>
+                        <div>
+                            <span class="block text-[9px] text-cyan-500/60 tech-font mb-1 uppercase tracking-tighter">System.Init</span>
+                            <p class="text-sm text-slate-300 leading-relaxed">Initialization complete. Waiting for operator input...</p>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </section>
+            <!-- END: EventStream -->
 
-            <!-- Tools Panel -->
-            <div class="tools-panel">
-                <div class="section-header">
-                    <h2>🛠️ Available Tools</h2>
-                    <button id="refresh-tools" class="btn-secondary">Refresh</button>
+            <!-- BEGIN: AvailableTools -->
+            <section class="flex flex-col glass-panel neon-border-cyan rounded-lg overflow-hidden h-[480px] relative" data-purpose="tools-inventory">
+                <div class="hud-bracket-tr"></div>
+                <div class="hud-bracket-br"></div>
+                <!-- Section Header -->
+                <div class="px-5 py-3 border-b border-cyan-500/20 flex justify-between items-center bg-cyan-950/20">
+                    <div class="flex items-center gap-3">
+                        <svg class="text-cyan-400" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                        </svg>
+                        <h2 class="font-bold text-cyan-100 uppercase tracking-[0.15em] text-[10px]">Module Library</h2>
+                    </div>
+                    <button id="refresh-tools" class="text-[9px] font-bold px-3 py-1 bg-slate-800/50 hover:bg-slate-700/50 text-slate-400 rounded border border-slate-700 transition-all tech-font uppercase">Rescan</button>
                 </div>
-                <div id="tools-list" class="tools-list">
-                    <div class="loading">Loading tools...</div>
+                <!-- Tools Content -->
+                <div id="tools-list" class="p-5 flex flex-col gap-3 overflow-y-auto custom-scrollbar flex-grow">
+                    <!-- Loading state -->
+                    <div class="flex flex-col items-center justify-center text-center py-12">
+                        <div class="relative mb-6">
+                            <div class="w-12 h-12 border border-cyan-500/30 rounded-full animate-ping absolute"></div>
+                            <div class="w-12 h-12 border-2 border-slate-800 border-t-cyan-500 rounded-full animate-spin"></div>
+                        </div>
+                        <p class="text-cyan-500/50 text-[10px] font-bold tracking-[0.2em] uppercase tech-font">Scanning Local Registry...</p>
+                    </div>
+                </div>
+            </section>
+            <!-- END: AvailableTools -->
+        </main>
+        <!-- END: ContentGrid -->
+
+        <!-- BEGIN: InteractionArea -->
+        <section class="flex flex-col gap-4" data-purpose="interaction-footer">
+            <!-- Input Field Card -->
+            <div class="glass-panel neon-border-cyan rounded-lg p-1.5 shadow-2xl flex items-center gap-2 group transition-all relative">
+                <div class="flex-grow pl-3">
+                    <input id="user-input" class="w-full bg-transparent border-none focus:ring-0 text-cyan-50 placeholder-slate-600 py-3 text-sm tech-font" placeholder="INPUT_COMMAND: [E.g. Check GitHub PRs]" type="text"/>
+                </div>
+                <button id="send-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-3 px-10 rounded uppercase tracking-widest transition-all btn-glow shadow-[0_0_15px_rgba(79,70,229,0.3)] active:scale-95 tech-font">
+                    Execute
+                </button>
+            </div>
+            <!-- Quick Examples Card -->
+            <div class="glass-panel border-slate-800/50 rounded-lg p-5 relative" data-purpose="examples-bar">
+                <div class="hud-bracket-bl"></div>
+                <div class="hud-bracket-br"></div>
+                <h3 class="text-[9px] font-bold text-slate-500 uppercase tracking-[0.25em] mb-4 tech-font">Quick Access Protocols:</h3>
+                <div class="flex flex-wrap gap-4">
+                    <!-- Example 1 -->
+                    <button class="example-btn flex items-center gap-3 px-4 py-2 bg-slate-900/40 hover:bg-cyan-500/10 border border-slate-800 hover:border-cyan-500/40 rounded-md transition-all text-[11px] font-medium group tech-font uppercase tracking-wider" data-query="Get pull requests from anthropics/anthropic-sdk-python and send to Discord">
+                        <span class="opacity-50 group-hover:opacity-100 transition-all">📋</span>
+                        <span class="text-slate-400 group-hover:text-cyan-300">GH_Sync → Discord</span>
+                    </button>
+                    <!-- Example 2 -->
+                    <button class="example-btn flex items-center gap-3 px-4 py-2 bg-slate-900/40 hover:bg-cyan-500/10 border border-slate-800 hover:border-cyan-500/40 rounded-md transition-all text-[11px] font-medium group tech-font uppercase tracking-wider" data-query="Get weather in San Francisco">
+                        <span class="opacity-50 group-hover:opacity-100 transition-all">🌤️</span>
+                        <span class="text-slate-400 group-hover:text-cyan-300">Wthr_Fetch</span>
+                    </button>
+                    <!-- Example 3 -->
+                    <button class="example-btn flex items-center gap-3 px-4 py-2 bg-slate-900/40 hover:bg-cyan-500/10 border border-slate-800 hover:border-cyan-500/40 rounded-md transition-all text-[11px] font-medium group tech-font uppercase tracking-wider" data-query="Create a tool that generates random motivational quotes">
+                        <span class="opacity-50 group-hover:opacity-100 transition-all">🔥</span>
+                        <span class="text-slate-400 group-hover:text-cyan-300">Sys_Burst_Test</span>
+                    </button>
                 </div>
             </div>
-        </div>
-
-        <!-- Input Area -->
-        <div class="input-area">
-            <input 
-                type="text" 
-                id="message-input" 
-                placeholder="Ask Bob to do something... (e.g., 'Check GitHub PRs and send to Discord')"
-                autocomplete="off"
-            >
-            <button id="send-button" class="btn-primary">
-                <span id="send-text">Send</span>
-                <span id="send-loading" class="loading-spinner" style="display: none;">⏳</span>
-            </button>
-        </div>
-
-        <!-- Examples -->
-        <div class="examples">
-            <p><strong>Try these examples:</strong></p>
-            <button class="example-btn" data-message="Check pull requests in anthropics/anthropic-sdk-python and send summary to Discord">
-                📋 GitHub PRs → Discord
-            </button>
-            <button class="example-btn" data-message="Get current weather in San Francisco">
-                🌤️ Get Weather
-            </button>
-            <button class="example-btn" data-message="Check GitHub PRs and include weather in the message">
-                🔥 Combined Demo
-            </button>
-        </div>
+        </section>
+        <!-- END: InteractionArea -->
     </div>
+    <!-- END: MainContainer -->
 
-    <script src="/static/js/app.js"></script>
+    <!-- BEGIN: Scripts -->
+    <script>
+        let ws = null;
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                reconnectAttempts = 0;
+                updateConnectionStatus(true);
+                addEvent('Connection.Success', 'Node "Bob" acknowledged. Full duplex active.', '✅', 'emerald');
+                loadTools();
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                updateConnectionStatus(false);
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket closed');
+                updateConnectionStatus(false);
+                
+                if (reconnectAttempts < maxReconnectAttempts) {
+                    reconnectAttempts++;
+                    setTimeout(connectWebSocket, 2000 * reconnectAttempts);
+                }
+            };
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusEl = document.getElementById('connection-status');
+            if (connected) {
+                statusEl.className = 'flex items-center gap-3 px-4 py-1.5 bg-emerald-500/5 border border-emerald-500/30 text-emerald-400 rounded shadow-[0_0_10px_rgba(16,185,129,0.1)]';
+                statusEl.innerHTML = `
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,1)]"></span>
+                    </span>
+                    Link Established
+                `;
+            } else {
+                statusEl.className = 'flex items-center gap-3 px-4 py-1.5 bg-red-500/5 border border-red-500/30 text-red-400 rounded';
+                statusEl.innerHTML = `
+                    <span class="relative flex h-2 w-2">
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                    </span>
+                    Connection Lost
+                `;
+            }
+        }
+
+        function handleMessage(data) {
+            console.log('Received message:', data);
+            
+            // Handle different message types from backend
+            if (data.type === 'connected') {
+                // Already handled in onopen
+                return;
+            } else if (data.type === 'tools_list') {
+                displayTools(data.data.tools);
+            } else if (data.type === 'planning') {
+                addEvent('Planning', data.data.message, '🧠', 'cyan');
+            } else if (data.type === 'plan_complete') {
+                const actionText = data.data.action === 'generate_tool' ? 'Creating new tool' : 'Using existing tool';
+                addEvent('Plan.Complete', `${actionText}: ${data.data.tool_name || 'unknown'}`, '✓', 'emerald');
+            } else if (data.type === 'generating') {
+                addEvent('Generating', data.data.message, '⚡', 'yellow');
+            } else if (data.type === 'validating') {
+                addEvent('Validating', data.data.message, '🔍', 'cyan');
+            } else if (data.type === 'validation_complete') {
+                addEvent('Validation.Complete', 'Code validated successfully', '✓', 'emerald');
+            } else if (data.type === 'registering') {
+                addEvent('Registering', data.data.message, '📝', 'cyan');
+            } else if (data.type === 'tool_created') {
+                addEvent('Tool.Created', `Tool created: ${data.data.name}`, '✅', 'emerald');
+                loadTools(); // Refresh tools list
+            } else if (data.type === 'executing') {
+                addEvent('Executing', `Executing: ${data.data.tool}`, '⚙️', 'yellow');
+            } else if (data.type === 'result') {
+                const output = typeof data.data.output === 'object' ? JSON.stringify(data.data.output, null, 2) : data.data.output;
+                addEvent('Execution.Complete', `Success! (${data.data.duration_ms}ms)\n${output}`, '✅', 'emerald');
+            } else if (data.type === 'final_result') {
+                if (data.data.success) {
+                    addEvent('Task.Complete', 'Task completed successfully!', '🎉', 'emerald');
+                } else {
+                    addEvent('Task.Failed', data.data.message || 'Task failed', '⚠️', 'red');
+                }
+            } else if (data.type === 'error') {
+                addEvent('System.Error', data.data.message || 'An error occurred', '❌', 'red');
+            }
+        }
+
+        function addEvent(type, message, icon, color = 'slate') {
+            const stream = document.getElementById('event-stream');
+            const colorClasses = {
+                emerald: 'bg-emerald-500/5 border-emerald-500/20',
+                cyan: 'bg-cyan-500/5 border-cyan-500/20',
+                red: 'bg-red-500/5 border-red-500/20',
+                yellow: 'bg-yellow-500/5 border-yellow-500/20',
+                slate: 'bg-slate-900/40 border-slate-800'
+            };
+            
+            const eventEl = document.createElement('div');
+            eventEl.className = `flex items-start gap-4 p-4 ${colorClasses[color] || colorClasses.slate} rounded-lg`;
+            eventEl.innerHTML = `
+                <span class="text-base opacity-70">${icon}</span>
+                <div>
+                    <span class="block text-[9px] text-${color}-500/60 tech-font mb-1 uppercase tracking-tighter">${type}</span>
+                    <p class="text-sm text-slate-300 leading-relaxed">${message}</p>
+                </div>
+            `;
+            stream.appendChild(eventEl);
+            stream.scrollTop = stream.scrollHeight;
+        }
+
+        function loadTools() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'get_tools' }));
+            }
+        }
+
+        function displayTools(tools) {
+            const toolsList = document.getElementById('tools-list');
+            const toolCount = document.getElementById('tool-count');
+            
+            console.log('Displaying tools:', tools);
+            
+            toolCount.textContent = tools.length;
+            
+            if (!tools || tools.length === 0) {
+                toolsList.innerHTML = `
+                    <div class="flex flex-col items-center justify-center text-center py-12">
+                        <p class="text-slate-500 text-xs">No modules loaded</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            toolsList.innerHTML = tools.map(tool => `
+                <div class="p-3 bg-slate-900/40 border border-slate-800 hover:border-cyan-500/30 rounded-lg transition-all group">
+                    <div class="flex items-start justify-between mb-2">
+                        <h3 class="text-xs font-bold text-cyan-300 tech-font uppercase tracking-wider">${escapeHtml(tool.name)}</h3>
+                        <span class="text-[8px] px-2 py-0.5 bg-cyan-500/10 text-cyan-400 rounded border border-cyan-500/30 tech-font">CORE</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 leading-relaxed">${escapeHtml(tool.description || 'No description')}</p>
+                </div>
+            `).join('');
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function sendMessage(message) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'chat', message: message }));
+                addEvent('User.Input', message, '💬', 'cyan');
+                document.getElementById('user-input').value = '';
+            } else {
+                addEvent('Connection.Error', 'Not connected to server. Please wait...', '❌', 'red');
+            }
+        }
+
+        // Event listeners
+        document.getElementById('send-btn').addEventListener('click', () => {
+            const input = document.getElementById('user-input');
+            if (input.value.trim()) {
+                sendMessage(input.value.trim());
+            }
+        });
+
+        document.getElementById('user-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && e.target.value.trim()) {
+                sendMessage(e.target.value.trim());
+            }
+        });
+
+        document.getElementById('clear-log').addEventListener('click', () => {
+            const stream = document.getElementById('event-stream');
+            stream.innerHTML = `
+                <div class="flex items-start gap-4 p-4 bg-slate-900/40 border border-slate-800 rounded-lg">
+                    <span class="text-base opacity-70">🗑️</span>
+                    <div>
+                        <span class="block text-[9px] text-cyan-500/60 tech-font mb-1 uppercase tracking-tighter">Log.Purged</span>
+                        <p class="text-sm text-slate-300 leading-relaxed">Event stream cleared.</p>
+                    </div>
+                </div>
+            `;
+        });
+
+        document.getElementById('refresh-tools').addEventListener('click', loadTools);
+
+        document.querySelectorAll('.example-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const query = btn.getAttribute('data-query');
+                document.getElementById('user-input').value = query;
+                sendMessage(query);
+            });
+        });
+
+        // Initialize
+        connectWebSocket();
+    </script>
+    <!-- END: Scripts -->
 </body>
 </html>

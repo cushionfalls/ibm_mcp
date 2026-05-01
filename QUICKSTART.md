@@ -1,322 +1,211 @@
-# 🚀 Quick Start Guide - Agentic Bob
+# 🚀 Agentic Bob - Quick Start Guide
 
 Get up and running in 5 minutes!
 
----
-
-## ✅ Prerequisites
+## 📋 Prerequisites
 
 - Python 3.11 or higher
-- Gemini API key (get it from https://makersuite.google.com/app/apikey)
-- (Optional) GitHub token, Discord webhook, Weather API key
+- pip or uv package manager
+- API keys (at least Anthropic/Claude)
 
----
+## ⚡ Quick Setup
 
-## 📦 Installation
+### 1. Install Dependencies
 
-### Step 1: Install Dependencies
-
+**Using pip:**
 ```bash
 pip install -r requirements.txt
 ```
 
-Or if you're using uv:
-
+**Using uv (recommended):**
 ```bash
 uv pip install -r requirements.txt
 ```
 
-### Step 2: Configure Environment
+### 2. Configure Environment
 
-Your `.env` file already has the API keys! Just make sure `GEMINI_API_KEY` is set:
-
+Copy the example environment file:
 ```bash
-# Check your .env file
-cat .env
+cp .env.example .env
 ```
 
-You should see:
-- ✅ GEMINI_API_KEY (Required)
-- ✅ GITHUB_TOKEN (Optional but recommended)
-- ✅ DISCORD_WEBHOOK_URL (Optional)
-- ✅ OPENWEATHER_API_KEY (Optional)
+Edit `.env` and add your API keys:
+```bash
+# Required
+ANTHROPIC_API_KEY=sk-ant-api03-...
 
----
+# Optional (for full demos)
+GITHUB_TOKEN=ghp_...
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+OPENWEATHER_API_KEY=...
+```
 
-## 🎬 Run the Server
+### 3. Start the Server
 
+**Using uvicorn:**
+```bash
+uvicorn main:app --reload
+```
+
+**Using uv:**
+```bash
+uv run python main.py
+```
+
+**Using Python directly:**
 ```bash
 python main.py
 ```
 
-Or with uvicorn directly:
+### 4. Open Browser
 
-```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
+Navigate to: **http://localhost:8000**
 
-You should see:
-```
-🤖 Agentic Bob starting up...
-📦 Registered tools: 0
-🔑 Gemini API configured: True
-🌐 Server running on http://0.0.0.0:8000
-```
-
----
-
-## 🌐 Open the Web Interface
-
-Open your browser and go to:
-
-```
-http://localhost:8000
-```
-
-You should see the Agentic Bob interface with:
-- 📡 Event Stream (left panel)
-- 🛠️ Available Tools (right panel)
-- 💬 Input area (bottom)
-- 🎯 Example buttons
-
----
+You should see the Agentic Bob interface! 🎉
 
 ## 🎯 Try Your First Demo
 
-### Demo 1: Simple Tool Creation
-
-Type in the input box:
+### Example 1: Simple Weather Query
 ```
 Get current weather in San Francisco
 ```
 
-Watch Bob:
-1. 🧠 Plan the task
-2. ⚡ Generate a weather tool
-3. ✅ Execute it
-4. 📊 Show results
+**What happens:**
+1. Bob analyzes your request
+2. Creates a weather tool
+3. Calls the weather API
+4. Returns the result
 
-### Demo 2: GitHub to Discord (The Impressive One!)
-
-Type:
+### Example 2: GitHub to Discord (Full Demo)
 ```
 Check pull requests in anthropics/anthropic-sdk-python and send summary to Discord
 ```
 
-Watch Bob:
-1. 🧠 Analyze the request
-2. ⚡ Create `github_to_discord` tool
-3. 🔍 Validate the code
-4. ⚙️ Execute it
-5. 💬 Post to Discord (check your Discord channel!)
+**What happens:**
+1. Bob creates a combined tool
+2. Fetches PRs from GitHub
+3. Posts summary to Discord
+4. You see the message appear in Discord!
 
-### Demo 3: Tool Enhancement
-
-After Demo 2, type:
+### Example 3: Offline Demo (No APIs needed)
 ```
-Now include current weather in San Francisco in the message
+Create a simple task tracker with 3 sample tasks
 ```
 
-Watch Bob:
-1. 🧠 Recognize existing tool
-2. ⚡ Enhance it with weather
-3. ⚙️ Execute enhanced version
-4. 💬 Post enhanced message to Discord
+**What happens:**
+1. Bob creates SQLite database
+2. Creates table and inserts tasks
+3. Works completely offline
 
----
+## 🔧 Troubleshooting
 
-## 🐛 Troubleshooting
+### "ANTHROPIC_API_KEY is required"
+**Solution:** Add your Claude API key to `.env` file
 
-### Issue: "Import google.generativeai could not be resolved"
+### "Module not found"
+**Solution:** Install dependencies: `pip install -r requirements.txt`
 
-**Solution**: Install the package
+### "Port 8000 already in use"
+**Solution:** Change port in `config.py` or kill the process using port 8000
+
+### "WebSocket connection failed"
+**Solution:** Refresh the page or restart the server
+
+## 📚 Next Steps
+
+1. **Read the full README** - Detailed documentation
+2. **Check demos/demo_script.md** - Live presentation guide
+3. **Explore demos/scenarios.json** - Pre-tested scenarios
+4. **Review ARCHITECTURE.md** - System design details
+
+## 🎓 Understanding the System
+
+### Key Components
+
+1. **Bob Agent** (`agent/bob.py`) - Main orchestrator
+2. **Planner** (`agent/planner.py`) - Claude-powered decision making
+3. **Generator** (`mcp/generator.py`) - Dynamic tool creation
+4. **Validator** (`mcp/validator.py`) - Code safety checks
+5. **Executor** (`agent/executor.py`) - Safe tool execution
+6. **Registry** (`tools/registry.py`) - Tool storage
+
+### How It Works
+
+```
+User Input → Planner → Generator → Validator → Registry → Executor → Result
+              ↓           ↓           ↓          ↓          ↓
+            Claude      Claude      AST       Thread     Timeout
+                                   Check      Safe      Protected
+```
+
+## 💡 Tips for Best Results
+
+### Writing Good Requests
+
+✅ **Good:**
+- "Check GitHub PRs and send to Discord"
+- "Get weather in San Francisco"
+- "Create a task tracker"
+
+❌ **Avoid:**
+- Vague requests: "Do something"
+- Too complex: "Build a full web app"
+- Unsafe operations: "Delete all files"
+
+### API Key Best Practices
+
+- Never commit `.env` to git
+- Use environment-specific keys
+- Rotate keys regularly
+- Monitor API usage
+
+## 🐛 Common Issues
+
+### Issue: Tool generation is slow
+**Cause:** Claude API latency
+**Solution:** Normal for first request, subsequent requests are faster
+
+### Issue: GitHub rate limit
+**Cause:** Using unauthenticated requests
+**Solution:** Add `GITHUB_TOKEN` to `.env`
+
+### Issue: Discord webhook fails
+**Cause:** Invalid webhook URL
+**Solution:** Verify URL format and webhook still exists
+
+## 📊 Monitoring
+
+### View Logs
 ```bash
-pip install google-generativeai
+tail -f logs/bob.log
 ```
 
-### Issue: "GEMINI_API_KEY is required"
-
-**Solution**: Check your `.env` file has the key set
+### Check Database
 ```bash
-# .env
-GEMINI_API_KEY=your_actual_key_here
+sqlite3 db/agentic_bob.db
+.tables
+SELECT * FROM tools;
 ```
 
-### Issue: "Connection refused" or "WebSocket failed"
-
-**Solution**: Make sure the server is running
+### API Health Check
 ```bash
-python main.py
+curl http://localhost:8000/api/health
 ```
 
-### Issue: "Tool generation failed"
+## 🎬 Ready for Demo?
 
-**Possible causes**:
-1. Gemini API key invalid → Check your key
-2. Rate limit exceeded → Wait a minute and try again
-3. Network issues → Check your internet connection
-
-### Issue: Discord webhook not working
-
-**Solution**: 
-1. Verify webhook URL in `.env`
-2. Test with curl:
-```bash
-curl -X POST YOUR_WEBHOOK_URL \
-  -H "Content-Type: application/json" \
-  -d '{"content":"Test from Bob"}'
-```
-
----
-
-## 📊 What to Expect
-
-### First Run
-- ✅ Server starts
-- ✅ Web UI loads
-- ✅ WebSocket connects
-- ✅ 0 tools registered
-
-### After First Request
-- ✅ Tool generated (~5-10 seconds)
-- ✅ Tool registered
-- ✅ Tool executed
-- ✅ Results displayed
-
-### Subsequent Requests
-- ✅ Faster (uses existing tools)
-- ✅ Can enhance existing tools
-- ✅ Can create new tools as needed
-
----
-
-## 🎨 UI Features
-
-### Event Stream (Left Panel)
-- Real-time updates
-- Color-coded events:
-  - 🟡 Planning
-  - 🟣 Generating
-  - 🔵 Executing
-  - 🟢 Success
-  - 🔴 Error
-
-### Tools Panel (Right Panel)
-- Lists all registered tools
-- Shows tool descriptions
-- Updates in real-time
-- Click "Refresh" to reload
-
-### Input Area
-- Type your request
-- Press Enter or click Send
-- Loading indicator while processing
-
-### Example Buttons
-- Pre-configured demos
-- Click to auto-fill input
-- Great for testing
-
----
-
-## 🔥 Pro Tips
-
-### 1. Start Simple
-Begin with single-API requests:
-- "Get weather in London"
-- "Check GitHub repo anthropics/anthropic-sdk-python"
-
-### 2. Then Combine
-Once tools are created, combine them:
-- "Check PRs and send to Discord"
-- "Get weather and post to Discord"
-
-### 3. Enhance Existing
-Modify tools on the fly:
-- "Now add weather to the message"
-- "Include more details"
-
-### 4. Watch the Events
-The event stream shows exactly what Bob is doing:
-- Planning decisions
-- Code generation
-- Validation steps
-- Execution results
-
-### 5. Check Discord
-If using Discord webhook, keep the channel open to see messages appear in real-time!
-
----
-
-## 📈 Performance
-
-### Expected Timings
-- Tool generation: 5-10 seconds
-- Tool execution: 1-3 seconds
-- Total first request: 8-15 seconds
-- Subsequent requests: 2-5 seconds
-
-### Rate Limits
-- Gemini: 60 requests/minute (free tier)
-- GitHub: 60/hour (no auth), 5000/hour (with token)
-- Discord: 30 requests/minute per webhook
-- Weather: 60 requests/minute (free tier)
-
----
-
-## 🎬 Demo Script (For Presentations)
-
-### Setup (30 seconds)
-1. Open browser to localhost:8000
-2. Open Discord channel (if using)
-3. Clear event stream
-
-### Demo Flow (2-3 minutes)
-
-**Opening**:
-> "This is Bob, an AI agent that creates tools on the fly."
-
-**Demo 1** (1 minute):
-> "Let's ask Bob to check GitHub PRs and send them to Discord."
-
-Type: `Check PRs in anthropics/anthropic-sdk-python and send to Discord`
-
-**Point out**:
-- Tool generation in real-time
-- Code validation
-- Discord message appearing
-
-**Demo 2** (1 minute):
-> "Now let's enhance it with weather data."
-
-Type: `Now include weather in San Francisco`
-
-**Point out**:
-- Tool modification
-- Multiple API calls
-- Enhanced Discord message
-
-**Closing**:
-> "Bob adapts to your needs in real-time!"
-
----
+1. Follow `demos/demo_script.md`
+2. Test all scenarios first
+3. Have Discord visible
+4. Prepare fallback plan
 
 ## 🆘 Need Help?
 
-1. Check the logs in terminal
-2. Look at event stream for errors
-3. Verify API keys in `.env`
-4. Check network connectivity
-5. Try the examples first
+- Check `README.md` for detailed docs
+- Review `ARCHITECTURE.md` for system design
+- See `IMPLEMENTATION_GUIDE.md` for development
+- Open an issue on GitHub
 
 ---
 
-## 🎉 You're Ready!
-
-The system is now fully operational. Start with the example buttons and experiment!
-
-**Remember**: Bob learns as you use it. The more tools you create, the more capable it becomes!
-
----
-
-**Happy Building! 🚀**
+**You're all set! Start creating tools with Bob! 🤖✨**

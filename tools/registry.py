@@ -39,8 +39,111 @@ class ToolRegistry:
     
     def _load_builtin_tools(self):
         """Load pre-built tools on initialization"""
-        # This will be populated when we create the pre-built tools
-        pass
+        from tools.github import get_pull_requests, get_repo_info, list_issues
+        from tools.discord import send_message, send_embed, send_formatted_message
+        from tools.weather import get_current_weather, get_forecast, format_weather_summary
+        
+        # Register GitHub tools
+        self.register(
+            name="get_github_prs",
+            func=get_pull_requests,
+            description="Fetch pull requests from a GitHub repository",
+            parameters={
+                "properties": {
+                    "repo": {"type": "string", "description": "Repository in format 'owner/repo'"},
+                    "token": {"type": "string", "description": "GitHub token (optional)"},
+                    "state": {"type": "string", "description": "PR state: open, closed, or all"}
+                },
+                "required": ["repo"]
+            }
+        )
+        
+        self.register(
+            name="get_github_repo_info",
+            func=get_repo_info,
+            description="Get information about a GitHub repository",
+            parameters={
+                "properties": {
+                    "repo": {"type": "string", "description": "Repository in format 'owner/repo'"},
+                    "token": {"type": "string", "description": "GitHub token (optional)"}
+                },
+                "required": ["repo"]
+            }
+        )
+        
+        self.register(
+            name="list_github_issues",
+            func=list_issues,
+            description="List issues in a GitHub repository",
+            parameters={
+                "properties": {
+                    "repo": {"type": "string", "description": "Repository in format 'owner/repo'"},
+                    "token": {"type": "string", "description": "GitHub token (optional)"},
+                    "state": {"type": "string", "description": "Issue state: open, closed, or all"}
+                },
+                "required": ["repo"]
+            }
+        )
+        
+        # Register Discord tools
+        self.register(
+            name="send_discord_message",
+            func=send_message,
+            description="Send a message to Discord via webhook",
+            parameters={
+                "properties": {
+                    "webhook_url": {"type": "string", "description": "Discord webhook URL"},
+                    "content": {"type": "string", "description": "Message content"}
+                },
+                "required": ["webhook_url", "content"]
+            }
+        )
+        
+        self.register(
+            name="send_discord_embed",
+            func=send_embed,
+            description="Send an embed message to Discord",
+            parameters={
+                "properties": {
+                    "webhook_url": {"type": "string", "description": "Discord webhook URL"},
+                    "title": {"type": "string", "description": "Embed title"},
+                    "description": {"type": "string", "description": "Embed description"},
+                    "color": {"type": "integer", "description": "Embed color (decimal)"},
+                    "fields": {"type": "array", "description": "List of field objects"}
+                },
+                "required": ["webhook_url", "title", "description"]
+            }
+        )
+        
+        # Register Weather tools
+        self.register(
+            name="get_weather",
+            func=get_current_weather,
+            description="Get current weather for a city",
+            parameters={
+                "properties": {
+                    "city": {"type": "string", "description": "City name"},
+                    "api_key": {"type": "string", "description": "OpenWeatherMap API key"},
+                    "units": {"type": "string", "description": "Temperature units: metric or imperial"}
+                },
+                "required": ["city", "api_key"]
+            }
+        )
+        
+        self.register(
+            name="get_weather_forecast",
+            func=get_forecast,
+            description="Get weather forecast for a city",
+            parameters={
+                "properties": {
+                    "city": {"type": "string", "description": "City name"},
+                    "api_key": {"type": "string", "description": "OpenWeatherMap API key"},
+                    "units": {"type": "string", "description": "Temperature units: metric or imperial"},
+                    "days": {"type": "integer", "description": "Number of days (max 5)"}
+                },
+                "required": ["city", "api_key"]
+            }
+        )
     
     def register(
         self, 

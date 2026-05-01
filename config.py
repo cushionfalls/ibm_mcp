@@ -14,7 +14,7 @@ class Config:
     OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY", "")
     
     # Gemini Settings
-    GEMINI_MODEL = "gemini-1.5-flash"
+    GEMINI_MODEL = "gemini-3-flash-preview"  # Using Gemini 1.5 Flash (fast and cost-efficient)
     GEMINI_MAX_TOKENS = 4096
     GEMINI_TEMPERATURE = 0.7
     

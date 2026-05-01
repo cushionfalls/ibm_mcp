@@ -1,0 +1,156 @@
+{
+  "scenarios": [
+    {
+      "id": 1,
+      "name": "GitHub to Discord",
+      "description": "Fetch GitHub pull requests and send summary to Discord",
+      "user_input": "Check pull requests in anthropics/anthropic-sdk-python and send summary to Discord",
+      "expected_flow": [
+        "Planning: Analyzing request",
+        "Tool not found: Need to create github_to_discord",
+        "Generating: Creating new tool",
+        "Validating: Code is safe",
+        "Registering: Tool added to registry",
+        "Executing: Calling GitHub API",
+        "Executing: Posting to Discord",
+        "Success: Message sent"
+      ],
+      "expected_duration_seconds": 10,
+      "required_env": ["GITHUB_TOKEN", "DISCORD_WEBHOOK_URL"],
+      "success_criteria": [
+        "Tool created successfully",
+        "GitHub API called",
+        "Discord message posted",
+        "No errors"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Weather Enhancement",
+      "description": "Enhance existing tool to include weather data",
+      "user_input": "Now include current weather in San Francisco in the Discord message",
+      "depends_on": 1,
+      "expected_flow": [
+        "Planning: Modifying existing tool",
+        "Generating: Enhanced version with weather",
+        "Validating: Code is safe",
+        "Re-registering: Tool updated",
+        "Executing: Fetching weather data",
+        "Executing: Posting enhanced message",
+        "Success: Weather included"
+      ],
+      "expected_duration_seconds": 8,
+      "required_env": ["DISCORD_WEBHOOK_URL", "OPENWEATHER_API_KEY"],
+      "success_criteria": [
+        "Tool enhanced successfully",
+        "Weather API called",
+        "Discord message includes weather",
+        "No errors"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "SQLite Fallback",
+      "description": "Create a task tracker using SQLite (no external APIs)",
+      "user_input": "Create a simple task tracker with 3 sample tasks",
+      "expected_flow": [
+        "Planning: Using SQLite",
+        "Generating: create_task_table function",
+        "Executing: CREATE TABLE",
+        "Generating: add_task function",
+        "Executing: INSERT tasks",
+        "Success: Task tracker ready"
+      ],
+      "expected_duration_seconds": 12,
+      "required_env": [],
+      "success_criteria": [
+        "Table created",
+        "Tasks inserted",
+        "Data retrievable",
+        "No errors"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Weather Only",
+      "description": "Get current weather for a city",
+      "user_input": "Get current weather in San Francisco",
+      "expected_flow": [
+        "Planning: Need weather tool",
+        "Generating: get_weather function",
+        "Validating: Code is safe",
+        "Registering: Tool added",
+        "Executing: Calling weather API",
+        "Success: Weather data retrieved"
+      ],
+      "expected_duration_seconds": 8,
+      "required_env": ["OPENWEATHER_API_KEY"],
+      "success_criteria": [
+        "Tool created",
+        "Weather API called",
+        "Temperature returned",
+        "No errors"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "GitHub Repository Info",
+      "description": "Get information about a GitHub repository",
+      "user_input": "Get information about the anthropics/anthropic-sdk-python repository",
+      "expected_flow": [
+        "Planning: Need GitHub info tool",
+        "Generating: get_repo_info function",
+        "Validating: Code is safe",
+        "Registering: Tool added",
+        "Executing: Calling GitHub API",
+        "Success: Repository info retrieved"
+      ],
+      "expected_duration_seconds": 8,
+      "required_env": ["GITHUB_TOKEN"],
+      "success_criteria": [
+        "Tool created",
+        "GitHub API called",
+        "Repo info returned",
+        "No errors"
+      ]
+    }
+  ],
+  "test_sequences": [
+    {
+      "name": "Full Demo Flow",
+      "description": "Complete demonstration sequence",
+      "scenarios": [1, 2],
+      "notes": "Run scenario 1 first, then scenario 2 to show tool enhancement"
+    },
+    {
+      "name": "Offline Demo",
+      "description": "Demo without external APIs",
+      "scenarios": [3],
+      "notes": "Use when internet is unavailable"
+    },
+    {
+      "name": "Individual API Tests",
+      "description": "Test each API integration separately",
+      "scenarios": [4, 5],
+      "notes": "Verify each API works independently"
+    }
+  ],
+  "troubleshooting": {
+    "github_rate_limit": {
+      "error": "API rate limit exceeded",
+      "solution": "Add GITHUB_TOKEN to .env file for higher limits (5000 req/hour)"
+    },
+    "discord_webhook_failed": {
+      "error": "Discord webhook returned 404",
+      "solution": "Verify DISCORD_WEBHOOK_URL is correct and webhook still exists"
+    },
+    "weather_api_error": {
+      "error": "Weather API returned 401",
+      "solution": "Check OPENWEATHER_API_KEY is valid and active"
+    },
+    "tool_generation_timeout": {
+      "error": "Tool generation exceeded timeout",
+      "solution": "Increase TOOL_TIMEOUT in config.py or check Anthropic API key"
+    }
+  }
+}
