@@ -13,6 +13,46 @@ from mcp.generator import generator
 from mcp.validator import validator
 from tools.registry import registry
 
+# Tool formatter registry - maps tool names to their formatter functions
+TOOL_FORMATTERS = {
+    "get_weather": ("tools.weather", "format_weather_summary"),
+    "get_pull_requests": ("tools.github", "format_pull_requests_summary"),
+    "get_repo_info": ("tools.github", "format_repo_info_summary"),
+    "list_issues": ("tools.github", "format_issues_summary"),
+}
+
+# Cache for loaded formatter functions
+_formatter_cache = {}
+
+
+def _get_formatter(tool_name: str) -> Optional[Callable]:
+    """
+    Lazy-load and cache formatter functions
+    
+    Args:
+        tool_name: Name of the tool
+        
+    Returns:
+        Formatter function or None if not available
+    """
+    if tool_name not in TOOL_FORMATTERS:
+        return None
+    
+    # Return cached formatter if available
+    if tool_name in _formatter_cache:
+        return _formatter_cache[tool_name]
+    
+    # Load formatter dynamically
+    module_name, func_name = TOOL_FORMATTERS[tool_name]
+    try:
+        module = __import__(module_name, fromlist=[func_name])
+        formatter = getattr(module, func_name)
+        _formatter_cache[tool_name] = formatter
+        return formatter
+    except (ImportError, AttributeError):
+        return None
+
+
 
 class BobState(Enum):
     """Bob's operational states"""
@@ -45,6 +85,11 @@ class BobEvent:
 
 class BobAgent:
     """Main agent orchestrator"""
+    
+    # Workflow configuration constants
+    SENSITIVE_PARAM_KEYS = {"api_key", "token", "webhook_url", "password", "secret", "credentials"}
+    MAX_OUTPUT_DISPLAY_LENGTH = 200
+    PREVIOUS_RESULT_PLACEHOLDER = "{previous_result}"
     
     def __init__(self, event_callback: Optional[Callable] = None):
         """
@@ -171,7 +216,7 @@ class BobAgent:
         result = executor.execute(tool_name, params)
         
         if result.success:
-            # Format weather responses for better readability
+            # Format responses for better readability
             formatted_output = result.output
             if tool_name == "get_weather":
                 from tools.weather import format_weather_summary
@@ -182,6 +227,15 @@ class BobAgent:
                     formatted_output = "Weather information sent to Discord successfully! 🌤️"
                 else:
                     formatted_output = result.output
+            elif tool_name == "get_pull_requests":
+                from tools.github import format_pull_requests_summary
+                formatted_output = format_pull_requests_summary(result.output)
+            elif tool_name == "get_repo_info":
+                from tools.github import format_repo_info_summary
+                formatted_output = format_repo_info_summary(result.output)
+            elif tool_name == "list_issues":
+                from tools.github import format_issues_summary
+                formatted_output = format_issues_summary(result.output)
             
             await self.emit_event("result", {
                 "status": "success",
@@ -303,6 +357,158 @@ class BobAgent:
                 "success": True,
                 "message": f"Tool '{metadata['name']}' created successfully",
                 "tool": metadata
+    def _sanitize_params(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Remove sensitive parameters for logging/events.
+        
+        Args:
+            params: Parameters dictionary
+            
+        Returns:
+            Sanitized parameters dictionary
+        """
+        return {k: v for k, v in params.items() if k not in self.SENSITIVE_PARAM_KEYS}
+    
+    def _truncate_output(self, output: Any, max_length: int = None) -> str:
+        """
+        Truncate output for display in events.
+        
+        Args:
+            output: Output to truncate
+            max_length: Maximum length (defaults to MAX_OUTPUT_DISPLAY_LENGTH)
+            
+        Returns:
+            Truncated output string
+        """
+        if max_length is None:
+            max_length = self.MAX_OUTPUT_DISPLAY_LENGTH
+        
+        output_str = str(output)
+        if len(output_str) > max_length:
+            return output_str[:max_length] + "..."
+        return output_str
+    
+    def _format_result_for_injection(self, result: Any) -> str:
+        """
+        Format a result value for injection into workflow parameters.
+        
+        Args:
+            result: Result to format
+            
+        Returns:
+            Formatted result string
+        """
+        if isinstance(result, dict):
+            if result.get("status") == "success":
+                return json.dumps(result.get("data", result), indent=2)
+            return str(result)
+        return str(result)
+    
+    def _inject_previous_result(self, params: Dict[str, Any], previous_result: Any) -> Dict[str, Any]:
+        """
+        Inject previous workflow result into parameters that reference it.
+        
+        Args:
+            params: Parameters dictionary
+            previous_result: Previous step result
+            
+        Returns:
+            Parameters with injected result
+        """
+        if not previous_result or self.PREVIOUS_RESULT_PLACEHOLDER not in str(params):
+            return params
+        
+        formatted_result = self._format_result_for_injection(previous_result)
+        
+        injected_params = {}
+        for key, value in params.items():
+            if isinstance(value, str) and self.PREVIOUS_RESULT_PLACEHOLDER in value:
+                injected_params[key] = value.replace(self.PREVIOUS_RESULT_PLACEHOLDER, formatted_result)
+            else:
+                injected_params[key] = value
+        
+        return injected_params
+    
+    def _create_workflow_failure_response(
+        self,
+        step: int,
+        tool_name: str,
+        error: str,
+        total_steps: int
+    ) -> Dict[str, Any]:
+        """
+        Create standardized workflow failure response.
+        
+        Args:
+            step: Failed step number
+            tool_name: Name of failed tool
+            error: Error message
+            total_steps: Total number of steps
+            
+        Returns:
+            Failure response dictionary
+        """
+        return {
+            "success": False,
+            "message": f"Workflow failed at step {step}/{total_steps}: {tool_name}",
+            "error": error,
+            "completed_steps": step - 1,
+            "failed_step": step,
+            "failed_tool": tool_name
+        }
+    
+    async def _execute_workflow_step(
+        self,
+        step: Dict[str, Any],
+        step_number: int,
+        total_steps: int,
+        previous_result: Any
+    ) -> tuple[bool, Any, Optional[str]]:
+        """
+        Execute a single workflow step.
+        
+        Args:
+            step: Step configuration
+            step_number: Current step number (1-based)
+            total_steps: Total number of steps
+            previous_result: Result from previous step
+            
+        Returns:
+            Tuple of (success, result, error_message)
+        """
+        tool_name = step.get("tool")
+        params = step.get("params", {}).copy()
+        
+        # Inject previous result if referenced
+        params = self._inject_previous_result(params, previous_result)
+        
+        # Emit step start event
+        await self.emit_event("workflow_step", {
+            "message": f"Step {step_number}/{total_steps}: {tool_name}",
+            "tool": tool_name,
+            "parameters": self._sanitize_params(params)
+        })
+        
+        # Execute step with async support
+        self.state = BobState.EXECUTING
+        loop = asyncio.get_event_loop()
+        result = await loop.run_in_executor(None, executor.execute, tool_name, params)
+        
+        if result.success:
+            await self.emit_event("workflow_step_complete", {
+                "step": step_number,
+                "tool": tool_name,
+                "output": self._truncate_output(result.output)
+            })
+            return True, result.output, None
+        else:
+            await self.emit_event("workflow_step_failed", {
+                "step": step_number,
+                "tool": tool_name,
+                "error": result.error
+            })
+            return False, None, result.error
+    
             }
     
     async def _handle_workflow(self, decision: PlannerDecision) -> Dict[str, Any]:

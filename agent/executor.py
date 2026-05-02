@@ -2,6 +2,7 @@
 Execution Engine - Safe tool execution with timeout and retry logic
 """
 import time
+import asyncio
 import signal
 import traceback
 import hashlib
@@ -237,6 +238,35 @@ class ExecutionEngine:
             duration_ms=duration_ms,
             tool_name=tool_name,
             timestamp=timestamp
+        )
+    
+    async def execute_async(
+        self,
+        tool_name: str,
+        params: Optional[Dict[str, Any]] = None,
+        retry: bool = True,
+        use_cache: bool = True
+    ) -> ExecutionResult:
+        """
+        Execute a tool asynchronously with safety checks and caching
+        
+        Args:
+            tool_name: Name of tool to execute
+            params: Tool parameters
+            retry: Whether to retry on failure
+            use_cache: Whether to use cached results
+            
+        Returns:
+            ExecutionResult object
+        """
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(
+            None,
+            self.execute,
+            tool_name,
+            params,
+            retry,
+            use_cache
         )
     
     def execute_batch(

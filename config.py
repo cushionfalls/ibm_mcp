@@ -8,15 +8,17 @@ class Config:
     """Configuration management for Agentic Bob"""
     
     # API Keys
-    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    WATSON_API_KEY = os.getenv("WATSON_API_KEY", "")
+    WATSON_URL = os.getenv("WATSON_URL", "https://api.us-south.assistant.watson.cloud.ibm.com")
+    WATSON_VERSION = os.getenv("WATSON_VERSION", "2021-06-14")
     GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
     DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "")
     OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY", "")
     
-    # Gemini Settings
-    GEMINI_MODEL = "gemini-3-flash-preview"  # Using Gemini 1.5 Flash (fast and cost-efficient)
-    GEMINI_MAX_TOKENS = 4096
-    GEMINI_TEMPERATURE = 0.7
+    # Watson Settings
+    WATSON_ASSISTANT_ID = os.getenv("WATSON_ASSISTANT_ID", "")  # You'll need to create an assistant
+    WATSON_MAX_TOKENS = 4096
+    WATSON_TEMPERATURE = 0.7
     
     # Execution Settings
     TOOL_TIMEOUT = 30  # seconds
@@ -40,8 +42,10 @@ class Config:
     @classmethod
     def validate(cls):
         """Validate required configuration"""
-        if not cls.GEMINI_API_KEY:
-            raise ValueError("GEMINI_API_KEY is required in .env file")
+        if not cls.WATSON_API_KEY:
+            raise ValueError("WATSON_API_KEY is required in .env file")
+        if not cls.WATSON_URL:
+            raise ValueError("WATSON_URL is required in .env file")
         return True
 
 config = Config()

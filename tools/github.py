@@ -178,4 +178,96 @@ def list_issues(repo: str, token: Optional[str] = None, state: str = "open") -> 
             "error": f"Unexpected error: {str(e)}"
         }
 
+
+def format_pull_requests_summary(result: Dict[str, Any]) -> str:
+    """
+    Format pull requests data into a human-readable summary
+    
+    Args:
+        result: Result dictionary from get_pull_requests
+        
+    Returns:
+        Formatted string summary
+    """
+    if result.get("status") != "success":
+        return str(result)
+    
+    data = result.get("data", {})
+    repo = data.get("repository", "Unknown")
+    count = data.get("count", 0)
+    prs = data.get("pull_requests", [])
+    
+    if count == 0:
+        return f"📋 No pull requests found in {repo}"
+    
+    lines = [f"📋 Found {count} pull request{'s' if count != 1 else ''} in {repo}:\n"]
+    
+    for pr in prs:
+        lines.append(f"#{pr['number']} - {pr['title']}")
+        lines.append(f"   👤 Author: {pr['author']}")
+        lines.append(f"   📅 Created: {pr['created_at'][:10]}")
+        lines.append(f"   🔗 {pr['url']}\n")
+    
+    return "\n".join(lines)
+
+
+def format_repo_info_summary(result: Dict[str, Any]) -> str:
+    """
+    Format repository info into a human-readable summary
+    
+    Args:
+        result: Result dictionary from get_repo_info
+        
+    Returns:
+        Formatted string summary
+    """
+    if result.get("status") != "success":
+        return str(result)
+    
+    data = result.get("data", {})
+    
+    lines = [
+        f"📦 {data.get('full_name', 'Unknown')}",
+        f"📝 {data.get('description', 'No description')}",
+        f"⭐ Stars: {data.get('stars', 0)}",
+        f"🍴 Forks: {data.get('forks', 0)}",
+        f"🐛 Open Issues: {data.get('open_issues', 0)}",
+        f"💻 Language: {data.get('language', 'Unknown')}",
+        f"🔗 {data.get('url', '')}"
+    ]
+    
+    return "\n".join(lines)
+
+
+def format_issues_summary(result: Dict[str, Any]) -> str:
+    """
+    Format issues data into a human-readable summary
+    
+    Args:
+        result: Result dictionary from list_issues
+        
+    Returns:
+        Formatted string summary
+    """
+    if result.get("status") != "success":
+        return str(result)
+    
+    data = result.get("data", {})
+    repo = data.get("repository", "Unknown")
+    count = data.get("count", 0)
+    issues = data.get("issues", [])
+    
+    if count == 0:
+        return f"📋 No issues found in {repo}"
+    
+    lines = [f"📋 Found {count} issue{'s' if count != 1 else ''} in {repo}:\n"]
+    
+    for issue in issues:
+        lines.append(f"#{issue['number']} - {issue['title']}")
+        lines.append(f"   👤 Author: {issue['author']}")
+        lines.append(f"   📅 Created: {issue['created_at'][:10]}")
+        lines.append(f"   🔗 {issue['url']}\n")
+    
+    return "\n".join(lines)
+
 # Made with Bob
